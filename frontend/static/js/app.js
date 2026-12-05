@@ -6,27 +6,44 @@ function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
 }
 
-const API = {
-  async get(path) {
-    const r = await fetch(`/api${path}`);
-    if (!r.ok) throw new Error(await r.text());
-    return r.json();
-  },
-  async post(path, body) {
-    const r = await fetch(`/api${path}`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
-    if (!r.ok) throw new Error(await r.text());
-    return r.json();
-  },
-  async put(path, body) {
-    const r = await fetch(`/api${path}`, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
-    if (!r.ok) throw new Error(await r.text());
-    return r.json();
-  },
-  async del(path) {
-    const r = await fetch(`/api${path}`, { method: 'DELETE' });
-    if (!r.ok) throw new Error(await r.text());
-    return r.json();
+// Match Snare's existing API details without changing the public response schema.
+const knownApiErrors = new Set([
+  'Invalid path', 'File not found', 'Not found', 'Not a file or directory',
+  'Path not found', 'Profile not found', 'Job not found', 'Job cannot be cancelled',
+]);
+
+async function request(path, method, body) {
+  const options = {method};
+  if (body !== undefined) {
+    options.headers = {'Content-Type': 'application/json'};
+    options.body = JSON.stringify(body);
   }
+
+  let response;
+  try {
+    response = await fetch(`/api${path}`, options);
+  } catch {
+    throw new Error(t('Could not connect to Snare.'));
+  }
+
+  const data = await response.json().catch(() => undefined);
+  if (!response.ok) {
+    const detail = data?.detail;
+    if (knownApiErrors.has(detail)) throw new Error(t(detail));
+    if (response.status === 422) {
+      throw new Error(t('Invalid request. Check your input and try again.'));
+    }
+    throw new Error(t('Request failed (HTTP {status}).', {status: response.status}));
+  }
+  if (data === undefined) throw new Error(t('Snare returned an invalid response.'));
+  return data;
+}
+
+const API = {
+  get: path => request(path, 'GET'),
+  post: (path, body) => request(path, 'POST', body),
+  put: (path, body) => request(path, 'PUT', body),
+  del: path => request(path, 'DELETE'),
 };
 
 /* ─── UTILITIES ─── */
@@ -50,7 +67,7 @@ function fmt_bytes(b) {
 function fmt_date(iso) {
   if (!iso) return '—';
   const d = new Date(iso);
-  return d.toLocaleDateString(I18n.locale) + ' ' + d.toLocaleTimeString(I18n.locale, {hour:'2-digit',minute:'2-digit'});
+  return d.toLocaleDateString(I18n.dateLocale) + ' ' + d.toLocaleTimeString(I18n.dateLocale, {hour:'2-digit',minute:'2-digit'});
 }
 
 function badge(status) {

@@ -28,6 +28,11 @@
   --font-sans: 'IBM Plex Sans', 'Microsoft YaHei', 'PingFang SC', sans-serif;
 }
 
+:root:lang(zh-Hant) {
+  --font-mono: 'IBM Plex Mono', 'Microsoft JhengHei', 'PingFang TC', monospace;
+  --font-sans: 'IBM Plex Sans', 'Microsoft JhengHei', 'PingFang TC', sans-serif;
+}
+
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 html, body {
