@@ -1,5 +1,11 @@
 /* ─── SNARE v1.1.0 Frontend ─── */
 
+const t = I18n.t;
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
+}
+
 const API = {
   async get(path) {
     const r = await fetch(`/api${path}`);
@@ -44,24 +50,24 @@ function fmt_bytes(b) {
 function fmt_date(iso) {
   if (!iso) return '—';
   const d = new Date(iso);
-  return d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  return d.toLocaleDateString(I18n.locale) + ' ' + d.toLocaleTimeString(I18n.locale, {hour:'2-digit',minute:'2-digit'});
 }
 
 function badge(status) {
-  return `<span class="badge badge-${status}">${status}</span>`;
+  return `<span class="badge badge-${status}">${t(status)}</span>`;
 }
 
-function tool_tag(t) {
+function tool_tag(tool) {
   const map = {'yt-dlp':['ytdlp','yt-dlp'],'gallery-dl':['gallery','gallery-dl'],'auto':['auto','auto']};
-  const [cls, lbl] = map[t] || ['auto', t];
-  return `<span class="tool-tag ${cls}">${lbl}</span>`;
+  const [cls, lbl] = map[tool] || ['auto', tool];
+  return `<span class="tool-tag ${cls}">${t(lbl)}</span>`;
 }
 
 function statusColor(s) {
   return {queued:'var(--text-2)',running:'var(--yellow)',done:'var(--green)',error:'var(--red)',cancelled:'var(--text-2)'}[s] || 'var(--text-2)';
 }
 
-function confirm_dialog(title, message, confirmLabel = 'Confirm', danger = false) {
+function confirm_dialog(title, message, confirmLabel = t('Confirm'), danger = false) {
   return new Promise(resolve => {
     const overlay = document.createElement('div');
     overlay.className = 'modal-overlay';
@@ -71,7 +77,7 @@ function confirm_dialog(title, message, confirmLabel = 'Confirm', danger = false
         <div class="modal-header"><h2>${title}</h2></div>
         <div class="modal-body"><p style="color:var(--text-1);line-height:1.6">${message}</p></div>
         <div class="modal-footer">
-          <button class="btn btn-ghost" id="cd-cancel">Cancel</button>
+          <button class="btn btn-ghost" id="cd-cancel">${t("Cancel")}</button>
           <button class="btn ${danger ? 'btn-danger' : 'btn-primary'}" id="cd-confirm">${confirmLabel}</button>
         </div>
       </div>`;
@@ -89,7 +95,7 @@ function navigate(page) {
   document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.page === page));
   currentPage = page;
   const titles = {dashboard:'Dashboard', queue:'Download Queue', archive:'Archive', cookies:'Cookie Profiles', settings:'Settings'};
-  document.getElementById('page-title').textContent = titles[page] || page;
+  document.getElementById('page-title').textContent = t(titles[page] || page);
   Object.values(pagePollers).forEach(clearInterval);
   pagePollers = {};
   renderPage(page);
@@ -97,7 +103,7 @@ function navigate(page) {
 
 async function renderPage(page) {
   const content = document.getElementById('content');
-  content.innerHTML = `<div class="empty-state"><p style="color:var(--text-2)">Loading…</p></div>`;
+  content.innerHTML = `<div class="empty-state"><p style="color:var(--text-2)">${t("Loading…")}</p></div>`;
   try {
     if (page === 'dashboard') await renderDashboard(content);
     if (page === 'queue')     await renderQueue(content);
@@ -105,7 +111,7 @@ async function renderPage(page) {
     if (page === 'cookies')   await renderCookies(content);
     if (page === 'settings')  await renderSettings(content);
   } catch(e) {
-    content.innerHTML = `<div class="empty-state"><p style="color:var(--red)">Error: ${e.message}</p></div>`;
+    content.innerHTML = `<div class="empty-state"><p style="color:var(--red)">${t('Error: ')}${escapeHtml(e.message)}</p></div>`;
   }
 }
 
@@ -118,20 +124,20 @@ async function renderDashboard(el) {
   ]);
   el.innerHTML = `
     <div class="stat-grid">
-      <div class="stat-card"><div class="stat-label">Total Jobs</div><div class="stat-value">${stats.total ?? 0}</div></div>
-      <div class="stat-card"><div class="stat-label">Running</div><div class="stat-value yellow">${stats.running ?? 0}</div></div>
-      <div class="stat-card"><div class="stat-label">Queued</div><div class="stat-value accent">${stats.queued ?? 0}</div></div>
-      <div class="stat-card"><div class="stat-label">Completed</div><div class="stat-value green">${stats.done ?? 0}</div></div>
-      <div class="stat-card"><div class="stat-label">Errors</div><div class="stat-value red">${stats.errors ?? 0}</div></div>
-      <div class="stat-card"><div class="stat-label">Disk Free</div><div class="stat-value">${fmt_bytes(sysinfo.disk_free)}</div></div>
+      <div class="stat-card"><div class="stat-label">${t("Total Jobs")}</div><div class="stat-value">${stats.total ?? 0}</div></div>
+      <div class="stat-card"><div class="stat-label">${t("Running")}</div><div class="stat-value yellow">${stats.running ?? 0}</div></div>
+      <div class="stat-card"><div class="stat-label">${t("Queued")}</div><div class="stat-value accent">${stats.queued ?? 0}</div></div>
+      <div class="stat-card"><div class="stat-label">${t("Completed")}</div><div class="stat-value green">${stats.done ?? 0}</div></div>
+      <div class="stat-card"><div class="stat-label">${t("Errors")}</div><div class="stat-value red">${stats.errors ?? 0}</div></div>
+      <div class="stat-card"><div class="stat-label">${t("Disk Free")}</div><div class="stat-value">${fmt_bytes(sysinfo.disk_free)}</div></div>
     </div>
     <div class="section-header">
-      <span class="section-title">Recent Activity</span>
-      <a href="#" class="btn btn-ghost btn-sm" data-page="queue">View all →</a>
+      <span class="section-title">${t("Recent Activity")}</span>
+      <a href="#" class="btn btn-ghost btn-sm" data-page="queue">${t("View all →")}</a>
     </div>
     <div class="activity-list">
       ${jobs.length === 0
-        ? `<div class="empty-state" style="padding:30px"><p>No downloads yet — click New Download to start</p></div>`
+        ? `<div class="empty-state" style="padding:30px"><p>${t("No downloads yet — click New Download to start")}</p></div>`
         : jobs.map(j => `
           <div class="activity-item">
             <div class="activity-dot" style="background:${statusColor(j.status)}"></div>
@@ -180,16 +186,16 @@ async function renderQueue(el) {
     <div class="section-header" style="margin-bottom:16px">
       <div class="filter-tabs">
         ${['all','queued','running','done','error'].map(f =>
-          `<button class="filter-tab ${queueFilter===f?'active':''}" data-filter="${f}">${f} (${counts[f]??0})</button>`
+          `<button class="filter-tab ${queueFilter===f?'active':''}" data-filter="${f}">${t(f)} (${counts[f]??0})</button>`
         ).join('')}
       </div>
     </div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>URL</th><th>Tool</th><th>Status</th><th>Progress</th><th>Created</th><th></th></tr></thead>
+        <thead><tr><th>${t("URL")}</th><th>${t("Tool")}</th><th>${t("Status")}</th><th>${t("Progress")}</th><th>${t("Created")}</th><th></th></tr></thead>
         <tbody id="queue-tbody">
           ${filtered.length === 0
-            ? `<tr><td colspan="6"><div class="empty-state" style="padding:40px"><p>No jobs</p></div></td></tr>`
+            ? `<tr><td colspan="6"><div class="empty-state" style="padding:40px"><p>${t("No jobs")}</p></div></td></tr>`
             : filtered.map(j => `
               <tr data-job-id="${j.id}">
                 <td class="td-url" title="${j.url}">${j.url}</td>
@@ -204,15 +210,15 @@ async function renderQueue(el) {
                 </td>
                 <td style="white-space:nowrap;font-family:var(--font-mono);font-size:11px;color:var(--text-2)">${fmt_date(j.created_at)}</td>
                 <td class="td-actions">
-                  <button class="btn-icon" title="View log" data-log="${j.id}">
+                  <button class="btn-icon" title="${t('View log')}" data-log="${j.id}">
                     <svg viewBox="0 0 20 20" fill="none"><path d="M4 6h12M4 10h12M4 14h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
                   </button>
                   ${j.status === 'queued' || j.status === 'running' ? `
-                    <button class="btn-icon" title="Cancel" data-cancel="${j.id}" style="color:var(--red)">
+                    <button class="btn-icon" title="${t('Cancel')}" data-cancel="${j.id}" style="color:var(--red)">
                       <svg viewBox="0 0 20 20" fill="none"><path d="M6 6l8 8M14 6l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
                     </button>` : ''}
                   ${j.status === 'done' || j.status === 'error' || j.status === 'cancelled' ? `
-                    <button class="btn-icon" title="Delete" data-delete="${j.id}">
+                    <button class="btn-icon" title="${t('Delete')}" data-delete="${j.id}">
                       <svg viewBox="0 0 20 20" fill="none"><path d="M6 8l.5 8h7l.5-8M4 6h12M8 6V4h4v2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     </button>` : ''}
                 </td>
@@ -224,12 +230,12 @@ async function renderQueue(el) {
   el.querySelectorAll('[data-filter]').forEach(b => b.addEventListener('click', () => { queueFilter = b.dataset.filter; renderQueue(el); }));
   el.querySelectorAll('[data-log]').forEach(b => b.addEventListener('click', () => openLogModal(b.dataset.log)));
   el.querySelectorAll('[data-cancel]').forEach(b => b.addEventListener('click', async () => {
-    try { await API.del(`/jobs/${b.dataset.cancel}/cancel`); toast('Job cancelled', 'info'); renderQueue(el); }
-    catch(e) { toast('Cancel failed: ' + e.message, 'error'); }
+    try { await API.del(`/jobs/${b.dataset.cancel}/cancel`); toast(t('Job cancelled'), 'info'); renderQueue(el); }
+    catch(e) { toast(t('Cancel failed: ') + e.message, 'error'); }
   }));
   el.querySelectorAll('[data-delete]').forEach(b => b.addEventListener('click', async () => {
-    try { await API.del(`/jobs/${b.dataset.delete}`); toast('Job removed', 'info'); renderQueue(el); }
-    catch(e) { toast('Delete failed: ' + e.message, 'error'); }
+    try { await API.del(`/jobs/${b.dataset.delete}`); toast(t('Job removed'), 'info'); renderQueue(el); }
+    catch(e) { toast(t('Delete failed: ') + e.message, 'error'); }
   }));
 
   const badgeEl = document.getElementById('queue-badge');
@@ -287,7 +293,7 @@ async function refreshLog() {
       if (l.startsWith('[snare]')) return `<span class="log-line-info">${l}</span>`;
       return l;
     });
-    el.innerHTML = lines.join('\n') || 'No output yet…';
+    el.innerHTML = lines.join('\n') || t('No output yet…');
     el.scrollTop = el.scrollHeight;
     if (data.status === 'running' || data.status === 'queued') {
       if (!logPoller) logPoller = setInterval(refreshLog, 1500);
@@ -307,19 +313,19 @@ async function renderArchive(el) {
   const stats = await API.get('/archive/stats');
   el.innerHTML = `
     <div class="stat-grid" style="grid-template-columns:repeat(2,1fr);max-width:360px;margin-bottom:24px">
-      <div class="stat-card"><div class="stat-label">Files</div><div class="stat-value accent" id="arc-file-count">${stats.total_files}</div></div>
-      <div class="stat-card"><div class="stat-label">Total Size</div><div class="stat-value" id="arc-total-size">${fmt_bytes(stats.total_size)}</div></div>
+      <div class="stat-card"><div class="stat-label">${t("Files")}</div><div class="stat-value accent" id="arc-file-count">${stats.total_files}</div></div>
+      <div class="stat-card"><div class="stat-label">${t("Total Size")}</div><div class="stat-value" id="arc-total-size">${fmt_bytes(stats.total_size)}</div></div>
     </div>
     <div class="section-header">
-      <span class="section-title">Downloads</span>
+      <span class="section-title">${t("Downloads")}</span>
       <div style="display:flex;gap:8px">
-        <a href="/api/archive/download-zip" class="btn btn-ghost btn-sm" title="Download entire archive as ZIP">
+        <a href="/api/archive/download-zip" class="btn btn-ghost btn-sm" title="${t('Download entire archive as ZIP')}">
           <svg viewBox="0 0 20 20" fill="none"><path d="M10 3v10M6 9l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 15h14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-          Download All (ZIP)
+          ${t("Download All (ZIP)")}
         </a>
         <button class="btn btn-danger btn-sm" id="delete-all-btn">
           <svg viewBox="0 0 20 20" fill="none"><path d="M6 8l.5 8h7l.5-8M4 6h12M8 6V4h4v2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          Delete All
+          ${t("Delete All")}
         </button>
       </div>
     </div>
@@ -327,33 +333,33 @@ async function renderArchive(el) {
 
   document.getElementById('delete-all-btn').addEventListener('click', async () => {
     const ok = await confirm_dialog(
-      'Delete Entire Archive',
-      '⚠️ This will permanently delete <strong>all downloaded files</strong> from the server. This cannot be undone.<br><br>Are you absolutely sure?',
-      'Delete Everything',
+      t('Delete Entire Archive'),
+      t('⚠️ This will permanently delete <strong>all downloaded files</strong> from the server. This cannot be undone.<br><br>Are you absolutely sure?'),
+      t('Delete Everything'),
       true
     );
     if (!ok) return;
     try {
       const res = await API.del('/archive/delete-all');
-      toast(`Deleted archive (${res.items_removed} items removed)`, 'info');
+      toast(t('Deleted archive ({count} items removed)', {count: res.items_removed}), 'info');
       // Refresh stats
       const stats = await API.get('/archive/stats');
       document.getElementById('arc-file-count').textContent = stats.total_files;
       document.getElementById('arc-total-size').textContent = fmt_bytes(stats.total_size);
       await loadFileBrowser('', document.getElementById('file-browser'));
-    } catch(e) { toast('Delete failed: ' + e.message, 'error'); }
+    } catch(e) { toast(t('Delete failed: ') + e.message, 'error'); }
   });
 
   await loadFileBrowser('', document.getElementById('file-browser'));
 }
 
 async function loadFileBrowser(path, container) {
-  container.innerHTML = `<div style="color:var(--text-2);font-family:var(--font-mono);font-size:12px;padding:16px">Loading…</div>`;
+  container.innerHTML = `<div style="color:var(--text-2);font-family:var(--font-mono);font-size:12px;padding:16px">${t("Loading…")}</div>`;
   try {
     const data = await API.get('/archive/browse' + (path ? '?path=' + encodeURIComponent(path) : ''));
 
     if (data.items.length === 0 && !path) {
-      container.innerHTML = `<div class="empty-state"><svg viewBox="0 0 20 20" fill="none"><rect x="2" y="5" width="16" height="12" rx="1" stroke="currentColor" stroke-width="1.5"/></svg><p>No files downloaded yet</p></div>`;
+      container.innerHTML = `<div class="empty-state"><svg viewBox="0 0 20 20" fill="none"><rect x="2" y="5" width="16" height="12" rx="1" stroke="currentColor" stroke-width="1.5"/></svg><p>${t("No files downloaded yet")}</p></div>`;
       return;
     }
 
@@ -362,36 +368,36 @@ async function loadFileBrowser(path, container) {
     if (path) {
       const parent = path.includes('/') ? path.substring(0, path.lastIndexOf('/')) : '';
       html += `<div style="font-family:var(--font-mono);font-size:11px;color:var(--text-2);margin-bottom:8px;display:flex;align-items:center;gap:8px">
-        <span class="breadcrumb-back" data-path="${parent}" style="cursor:pointer;color:var(--accent)">← Back</span>
+        <span class="breadcrumb-back" data-path="${parent}" style="cursor:pointer;color:var(--accent)">${t("← Back")}</span>
         <span>/ ${path.replace(/\//g, ' / ')}</span>
-        <a href="/api/archive/download-zip?path=${encodeURIComponent(path)}" class="btn btn-ghost btn-sm" style="margin-left:auto">⬇ ZIP this folder</a>
+        <a href="/api/archive/download-zip?path=${encodeURIComponent(path)}" class="btn btn-ghost btn-sm" style="margin-left:auto">${t("⬇ ZIP this folder")}</a>
       </div>`;
     }
 
     html += `<div class="table-wrap"><table>
-      <thead><tr><th>Name</th><th>Type</th><th>Size</th><th>Actions</th></tr></thead>
+      <thead><tr><th>${t("Name")}</th><th>${t("Type")}</th><th>${t("Size")}</th><th>${t("Actions")}</th></tr></thead>
       <tbody>`;
 
     if (data.items.length === 0) {
-      html += `<tr><td colspan="4"><div class="empty-state" style="padding:30px"><p>Empty folder</p></div></td></tr>`;
+      html += `<tr><td colspan="4"><div class="empty-state" style="padding:30px"><p>${t("Empty folder")}</p></div></td></tr>`;
     } else {
       data.items.forEach(item => {
         const icon = item.type === 'dir' ? '📁' : item.type === 'video' ? '🎬' : item.type === 'audio' ? '🎵' : item.type === 'image' ? '🖼️' : '📄';
-        const size = item.type === 'dir' ? `${item.child_count ?? 0} items` : fmt_bytes(item.size);
+        const size = item.type === 'dir' ? t('{count} items', {count: item.child_count ?? 0}) : fmt_bytes(item.size);
         const isMedia = ['video','audio','image'].includes(item.type);
         html += `<tr>
           <td style="font-family:var(--font-mono);font-size:12px;cursor:${item.type==='dir'?'pointer':'default'}" class="${item.type==='dir'?'browse-dir':''}" data-path="${item.path}">
             ${icon} ${item.name}
           </td>
-          <td style="font-family:var(--font-mono);font-size:11px;color:var(--text-2)">${item.type}</td>
+          <td style="font-family:var(--font-mono);font-size:11px;color:var(--text-2)">${t(item.type)}</td>
           <td style="font-family:var(--font-mono);font-size:11px;color:var(--text-2)">${size}</td>
           <td class="td-actions">
             ${item.type !== 'dir' ? `
-              ${isMedia ? `<button class="btn btn-ghost btn-sm preview-file" data-path="${item.path}" data-type="${item.type}" data-name="${item.name}">▶ Preview</button>` : ''}
-              <a href="/api/archive/download?path=${encodeURIComponent(item.path)}" class="btn btn-ghost btn-sm" download="${item.name}">⬇ Download</a>
+              ${isMedia ? `<button class="btn btn-ghost btn-sm preview-file" data-path="${item.path}" data-type="${item.type}" data-name="${item.name}">${t("▶ Preview")}</button>` : ''}
+              <a href="/api/archive/download?path=${encodeURIComponent(item.path)}" class="btn btn-ghost btn-sm" download="${item.name}">${t("⬇ Download")}</a>
             ` : `
               <a href="/api/archive/download-zip?path=${encodeURIComponent(item.path)}" class="btn btn-ghost btn-sm">⬇ ZIP</a>
-              <button class="btn btn-ghost btn-sm browse-dir" data-path="${item.path}">Open →</button>
+              <button class="btn btn-ghost btn-sm browse-dir" data-path="${item.path}">${t("Open →")}</button>
             `}
             <button class="btn btn-danger btn-sm delete-item" data-path="${item.path}" data-name="${item.name}" data-isdir="${item.type==='dir'}">🗑</button>
           </td>
@@ -415,15 +421,15 @@ async function loadFileBrowser(path, container) {
       btn.addEventListener('click', async () => {
         const isDir = btn.dataset.isdir === 'true';
         const ok = await confirm_dialog(
-          `Delete ${isDir ? 'Folder' : 'File'}`,
-          `Permanently delete <strong>${btn.dataset.name}</strong>${isDir ? ' and all its contents' : ''}?<br>This cannot be undone.`,
-          'Delete',
+          t(isDir ? 'Delete Folder' : 'Delete File'),
+          t('Permanently delete <strong>{name}</strong>{contents}?<br>This cannot be undone.', {name: escapeHtml(btn.dataset.name), contents: isDir ? t(' and all its contents') : ''}),
+          t('Delete'),
           true
         );
         if (!ok) return;
         try {
           await API.del(`/archive/delete?path=${encodeURIComponent(btn.dataset.path)}`);
-          toast(`Deleted: ${btn.dataset.name}`, 'info');
+          toast(t('Deleted: {name}', {name: btn.dataset.name}), 'info');
           // Refresh stats
           const stats = await API.get('/archive/stats');
           const fc = document.getElementById('arc-file-count');
@@ -432,11 +438,11 @@ async function loadFileBrowser(path, container) {
           if (ts) ts.textContent = fmt_bytes(stats.total_size);
           // Reload current folder
           await loadFileBrowser(path, container);
-        } catch(e) { toast('Delete failed: ' + e.message, 'error'); }
+        } catch(e) { toast(t('Delete failed: ') + e.message, 'error'); }
       });
     });
   } catch(e) {
-    container.innerHTML = `<div class="empty-state"><p style="color:var(--red)">Error: ${e.message}</p></div>`;
+    container.innerHTML = `<div class="empty-state"><p style="color:var(--red)">${t('Error: ')}${escapeHtml(e.message)}</p></div>`;
   }
 }
 
@@ -473,28 +479,27 @@ async function renderCookies(el) {
   const profiles = await API.get('/cookies');
   el.innerHTML = `
     <div class="info-box" style="margin-bottom:20px">
-      <strong>How cookie authentication works:</strong><br>
-      Create a profile for each site. Export cookies using the <code>Cookie-Editor</code> extension
-      (Chrome/Firefox), then import the JSON here. Snare uses these cookies when downloading from that domain.
+      <strong>${t("How cookie authentication works:")}</strong><br>
+      ${t("Create a profile for each site. Export cookies using the <code>Cookie-Editor</code> extension (Chrome/Firefox), then import the JSON here. Snare uses these cookies when downloading from that domain.")}
     </div>
     <div class="section-header">
-      <span class="section-title">Cookie Profiles (${profiles.length})</span>
+      <span class="section-title">${t('Cookie Profiles ({count})', {count: profiles.length})}</span>
       <button class="btn btn-primary btn-sm" id="new-profile-btn">
         <svg viewBox="0 0 20 20" fill="none"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        New Profile
+        ${t("New Profile")}
       </button>
     </div>
     <div class="profile-grid">
       ${profiles.length === 0
-        ? `<div class="empty-state" style="grid-column:1/-1;padding:50px"><p>No cookie profiles yet</p></div>`
+        ? `<div class="empty-state" style="grid-column:1/-1;padding:50px"><p>${t("No cookie profiles yet")}</p></div>`
         : profiles.map(p => `
           <div class="profile-card">
             <div class="profile-card-header"><span class="profile-name">${p.name}</span></div>
             <div class="profile-domain">${p.domain}</div>
-            <div class="profile-meta">${p.cookie_count} cookies</div>
+            <div class="profile-meta">${t('{count} cookies', {count: p.cookie_count})}</div>
             <div class="profile-actions">
-              <button class="btn btn-ghost btn-sm" data-import="${p.id}" data-name="${p.name}">Import cookies</button>
-              <button class="btn btn-danger btn-sm" data-del-profile="${p.id}">Delete</button>
+              <button class="btn btn-ghost btn-sm" data-import="${p.id}" data-name="${p.name}">${t("Import cookies")}</button>
+              <button class="btn btn-danger btn-sm" data-del-profile="${p.id}">${t("Delete")}</button>
             </div>
           </div>`).join('')}
     </div>`;
@@ -502,68 +507,65 @@ async function renderCookies(el) {
   el.querySelector('#new-profile-btn')?.addEventListener('click', () => openNewProfileModal(el));
   el.querySelectorAll('[data-import]').forEach(b => b.addEventListener('click', () => openImportCookieModal(b.dataset.import, b.dataset.name, el)));
   el.querySelectorAll('[data-del-profile]').forEach(b => b.addEventListener('click', async () => {
-    if (!confirm('Delete this profile?')) return;
-    try { await API.del(`/cookies/${b.dataset.delProfile}`); toast('Profile deleted', 'info'); renderCookies(el); }
-    catch(e) { toast('Delete failed: ' + e.message, 'error'); }
+    if (!confirm(t('Delete this profile?'))) return;
+    try { await API.del(`/cookies/${b.dataset.delProfile}`); toast(t('Profile deleted'), 'info'); renderCookies(el); }
+    catch(e) { toast(t('Delete failed: ') + e.message, 'error'); }
   }));
 }
 
 function openNewProfileModal(contentEl) {
   const modal = document.getElementById('modal-cookie');
-  document.getElementById('cookie-modal-title').textContent = 'New Cookie Profile';
+  document.getElementById('cookie-modal-title').textContent = t('New Cookie Profile');
   document.getElementById('cookie-modal-content').innerHTML = `
-    <div class="field"><label>Profile Name</label><input id="cp-name" placeholder="e.g. My YouTube Account"></div>
-    <div class="field"><label>Domain</label><input id="cp-domain" placeholder="e.g. youtube.com"></div>
+    <div class="field"><label>${t("Profile Name")}</label><input id="cp-name" placeholder="${t('e.g. My YouTube Account')}"></div>
+    <div class="field"><label>${t("Domain")}</label><input id="cp-domain" placeholder="${t('e.g. youtube.com')}"></div>
     <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:8px">
-      <button class="btn btn-ghost" id="cp-cancel">Cancel</button>
-      <button class="btn btn-primary" id="cp-save">Create Profile</button>
+      <button class="btn btn-ghost" id="cp-cancel">${t("Cancel")}</button>
+      <button class="btn btn-primary" id="cp-save">${t("Create Profile")}</button>
     </div>`;
   modal.style.display = 'flex';
   document.getElementById('cp-cancel').onclick = () => modal.style.display = 'none';
   document.getElementById('cp-save').onclick = async () => {
     const name = document.getElementById('cp-name').value.trim();
     const domain = document.getElementById('cp-domain').value.trim();
-    if (!name || !domain) { toast('Name and domain required', 'error'); return; }
+    if (!name || !domain) { toast(t('Name and domain required'), 'error'); return; }
     try {
       await API.post('/cookies', {name, domain});
-      toast('Profile created', 'success');
+      toast(t('Profile created'), 'success');
       modal.style.display = 'none';
       renderCookies(contentEl);
-    } catch(e) { toast('Error: ' + e.message, 'error'); }
+    } catch(e) { toast(t('Error: ') + e.message, 'error'); }
   };
 }
 
 function openImportCookieModal(profile_id, profile_name, contentEl) {
   const modal = document.getElementById('modal-cookie');
-  document.getElementById('cookie-modal-title').textContent = `Import Cookies — ${profile_name}`;
+  document.getElementById('cookie-modal-title').textContent = t('Import Cookies — {name}', {name: profile_name});
   document.getElementById('cookie-modal-content').innerHTML = `
     <div class="info-box" style="margin-bottom:14px">
-      1. Install <strong>Cookie-Editor</strong> in your browser.<br>
-      2. Log into the website.<br>
-      3. Open Cookie-Editor → <strong>Export</strong> → copy the JSON.<br>
-      4. Paste it below.
+      ${t("1. Install <strong>Cookie-Editor</strong> in your browser.<br>2. Log into the website.<br>3. Open Cookie-Editor → <strong>Export</strong> → copy the JSON.<br>4. Paste it below.")}
     </div>
     <div class="field">
-      <label>Cookies JSON</label>
+      <label>${t("Cookies JSON")}</label>
       <textarea id="cookie-json" placeholder='[{"name":"...", "value":"...", "domain":"..."}]'></textarea>
     </div>
-    <div class="warn-box" style="margin-top:4px;font-size:12px">⚠ Cookies grant access to your accounts. Keep them private.</div>
+    <div class="warn-box" style="margin-top:4px;font-size:12px">${t("⚠ Cookies grant access to your accounts. Keep them private.")}</div>
     <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:12px">
-      <button class="btn btn-ghost" id="ci-cancel">Cancel</button>
-      <button class="btn btn-primary" id="ci-save">Import</button>
+      <button class="btn btn-ghost" id="ci-cancel">${t("Cancel")}</button>
+      <button class="btn btn-primary" id="ci-save">${t("Import")}</button>
     </div>`;
   modal.style.display = 'flex';
   document.getElementById('ci-cancel').onclick = () => modal.style.display = 'none';
   document.getElementById('ci-save').onclick = async () => {
     const raw = document.getElementById('cookie-json').value.trim();
     let cookies;
-    try { cookies = JSON.parse(raw); } catch(e) { toast('Invalid JSON', 'error'); return; }
+    try { cookies = JSON.parse(raw); } catch(e) { toast(t('Invalid JSON'), 'error'); return; }
     try {
       const res = await API.post(`/cookies/${profile_id}/import`, {cookies});
-      toast(`Imported ${res.imported} cookies`, 'success');
+      toast(t('Imported {count} cookies', {count: res.imported}), 'success');
       modal.style.display = 'none';
       renderCookies(contentEl);
-    } catch(e) { toast('Error: ' + e.message, 'error'); }
+    } catch(e) { toast(t('Error: ') + e.message, 'error'); }
   };
 }
 
@@ -577,40 +579,40 @@ async function renderSettings(el) {
   const s = info.settings || {};
   el.innerHTML = `
     <div class="settings-section">
-      <div class="settings-section-title">Downloads</div>
+      <div class="settings-section-title">${t("Downloads")}</div>
       <div class="settings-row">
-        <div><div class="settings-label">Download Directory</div><div class="settings-desc">Where files are saved on the server</div></div>
+        <div><div class="settings-label">${t("Download Directory")}</div><div class="settings-desc">${t("Where files are saved on the server")}</div></div>
         <input class="field input settings-input" id="set-dl-dir" value="${s.download_dir || '/opt/snare/downloads'}">
       </div>
       <div class="settings-row">
-        <div><div class="settings-label">Max Concurrent Downloads</div><div class="settings-desc">Parallel jobs running at once</div></div>
+        <div><div class="settings-label">${t("Max Concurrent Downloads")}</div><div class="settings-desc">${t("Parallel jobs running at once")}</div></div>
         <input class="field input settings-input" id="set-concurrent" type="number" min="1" max="10" value="${s.max_concurrent || 3}">
       </div>
       <div class="settings-row">
-        <div><div class="settings-label">Sleep Between Requests (s)</div><div class="settings-desc">Polite delay between requests</div></div>
+        <div><div class="settings-label">${t("Sleep Between Requests (s)")}</div><div class="settings-desc">${t("Polite delay between requests")}</div></div>
         <input class="field input settings-input" id="set-sleep" type="number" min="0" max="60" value="${s.sleep_requests || 1}">
       </div>
       <div class="settings-row">
-        <div><div class="settings-label">Default Tool</div><div class="settings-desc">Fallback when auto-detect can't determine the tool</div></div>
+        <div><div class="settings-label">${t("Default Tool")}</div><div class="settings-desc">${t("Fallback when auto-detect can't determine the tool")}</div></div>
         <select class="field input settings-input" id="set-default-tool">
-          <option value="auto" ${s.default_tool==='auto'?'selected':''}>Auto-detect</option>
+          <option value="auto" ${s.default_tool==='auto'?'selected':''}>${t("Auto-detect")}</option>
           <option value="yt-dlp" ${s.default_tool==='yt-dlp'?'selected':''}>yt-dlp</option>
           <option value="gallery-dl" ${s.default_tool==='gallery-dl'?'selected':''}>gallery-dl</option>
         </select>
       </div>
     </div>
     <div class="settings-section">
-      <div class="settings-section-title">System Info</div>
+      <div class="settings-section-title">${t("System Info")}</div>
       <div class="settings-row">
-        <div><div class="settings-label">Snare Version</div></div>
+        <div><div class="settings-label">${t("Snare Version")}</div></div>
         <span style="font-family:var(--font-mono);font-size:13px;color:var(--accent)">${info.version}</span>
       </div>
       <div class="settings-row">
-        <div><div class="settings-label">Disk Usage</div></div>
-        <span style="font-family:var(--font-mono);font-size:13px;color:var(--text-1)">${fmt_bytes(info.disk_used)} used / ${fmt_bytes(info.disk_total)} total</span>
+        <div><div class="settings-label">${t("Disk Usage")}</div></div>
+        <span style="font-family:var(--font-mono);font-size:13px;color:var(--text-1)">${t('{used} used / {total} total', {used: fmt_bytes(info.disk_used), total: fmt_bytes(info.disk_total)})}</span>
       </div>
     </div>
-    <button class="btn btn-primary" id="save-settings">Save Settings</button>`;
+    <button class="btn btn-primary" id="save-settings">${t("Save Settings")}</button>`;
 
   document.getElementById('save-settings').addEventListener('click', async () => {
     try {
@@ -620,15 +622,15 @@ async function renderSettings(el) {
         sleep_requests: document.getElementById('set-sleep').value,
         default_tool: document.getElementById('set-default-tool').value,
       });
-      toast('Settings saved', 'success');
-    } catch(e) { toast('Save failed: ' + e.message, 'error'); }
+      toast(t('Settings saved'), 'success');
+    } catch(e) { toast(t('Save failed: ') + e.message, 'error'); }
   });
 }
 
 /* ─── NEW JOB MODAL ─── */
 document.getElementById('new-job-btn').addEventListener('click', async () => {
   const sel = document.getElementById('job-cookie');
-  sel.innerHTML = '<option value="">None</option>';
+  sel.innerHTML = `<option value="">${t("None")}</option>`;
   try {
     const profiles = await API.get('/cookies');
     profiles.forEach(p => {
@@ -646,7 +648,7 @@ document.getElementById('cancel-modal').addEventListener('click', () => document
 
 document.getElementById('submit-job').addEventListener('click', async () => {
   const url = document.getElementById('job-url').value.trim();
-  if (!url) { toast('URL is required', 'error'); return; }
+  if (!url) { toast(t('URL is required'), 'error'); return; }
   const body = {
     url,
     tool: document.getElementById('job-tool').value,
@@ -657,11 +659,11 @@ document.getElementById('submit-job').addEventListener('click', async () => {
   };
   try {
     await API.post('/jobs', body);
-    toast('Job queued!', 'success');
+    toast(t('Job queued!'), 'success');
     document.getElementById('modal-new-job').style.display = 'none';
     document.getElementById('job-url').value = '';
     navigate('queue');
-  } catch(e) { toast('Error: ' + e.message, 'error'); }
+  } catch(e) { toast(t('Error: ') + e.message, 'error'); }
 });
 
 /* ─── CLOSE MODALS ON OVERLAY CLICK ─── */
@@ -680,7 +682,7 @@ async function pollSystem() {
   try {
     const [info, stats] = await Promise.all([API.get('/system/info'), API.get('/jobs/stats')]);
     document.getElementById('status-dot').className = 'status-dot ok';
-    document.getElementById('status-label').textContent = 'Online';
+    document.getElementById('status-label').textContent = t('Online');
     const pct = info.disk_total > 0 ? Math.round(info.disk_used / info.disk_total * 100) : 0;
     document.getElementById('disk-pct').textContent = pct + '%';
     document.getElementById('disk-fill').style.width = pct + '%';
@@ -690,7 +692,7 @@ async function pollSystem() {
     b.textContent = active;
   } catch(e) {
     document.getElementById('status-dot').className = 'status-dot err';
-    document.getElementById('status-label').textContent = 'Offline';
+    document.getElementById('status-label').textContent = t('Offline');
   }
 }
 
@@ -703,4 +705,5 @@ document.querySelectorAll('.nav-item').forEach(a => {
 });
 
 /* ─── INIT ─── */
+I18n.translateDocument();
 navigate('dashboard');

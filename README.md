@@ -18,6 +18,23 @@ Snare wraps [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) and [`gallery-dl`](http
 - **Direct download** — Pull any archived file to your local machine with one click
 - **Disk monitoring** — Live disk usage in the sidebar
 - **Settings panel** — Configure download directory, concurrency, and request delays
+- **Automatic UI language** — English and Simplified Chinese, selected from your browser's preferred languages (normally inherited from your system)
+
+### Interface language / 界面语言
+
+Snare selects the first supported language in your browser's preferred language list:
+`zh` variants (including `zh-CN`, `zh-TW`, and `zh-HK`) use Simplified Chinese;
+`en` variants use English. If none match, Snare uses English. Change your system
+or browser language preferences and refresh Snare to apply the change. The server's
+language does not affect visitors. Dates use the selected interface language.
+URLs, filenames, cookie data, and downloader logs retain their original content.
+
+Snare 根据浏览器的首选语言自动显示简体中文或英文，浏览器通常跟随系统语言。
+所有中文区域使用简体中文；无支持语言时回退到英文。修改系统或浏览器语言后，
+刷新页面即可生效，无需更改服务器配置。
+
+To run the localization regression tests (Node.js 18+):
+`node --test tests/test_i18n.cjs`.
 
 ---
 

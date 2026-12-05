@@ -24,8 +24,8 @@
   --green-dim: rgba(61, 220, 132, 0.15);
   --sidebar-w: 220px;
   --radius: 6px;
-  --font-mono: 'IBM Plex Mono', monospace;
-  --font-sans: 'IBM Plex Sans', sans-serif;
+  --font-mono: 'IBM Plex Mono', 'Microsoft YaHei', 'PingFang SC', monospace;
+  --font-sans: 'IBM Plex Sans', 'Microsoft YaHei', 'PingFang SC', sans-serif;
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
